@@ -1,8 +1,8 @@
 {
   "id": "citinet-terminal",
-  "title": "CitiNet Terminal™",
+  "title": "CitiNet Terminal",
   "description": "Scene-local or portable roleplay terminals for Cyberpunk RED with native GM-to-player push, GM-authored inboxes, visual CitiNet pages, optional Hexcode-gated security-system and NET Architecture previews, shared persistent RollTable files, Memory Chip-validated Shard exports, Autofixer vehicle purchases, and trace states.",
-  "version": "1.1.0-beta.6",
+  "version": "1.1.0",
   "authors": [
     {
       "name": "Lt Atlas"
@@ -10,8 +10,8 @@
   ],
   "compatibility": {
     "minimum": "12",
-    "verified": "12.343",
-    "maximum": "12"
+    "verified": "13.351",
+    "maximum": "13"
   },
   "relationships": {
     "systems": [
@@ -20,7 +20,7 @@
         "type": "system",
         "compatibility": {
           "minimum": "0.92.1",
-          "verified": "0.92.4"
+          "verified": "0.93.0"
         }
       }
     ],
@@ -30,8 +30,15 @@
         "type": "module",
         "compatibility": {
           "minimum": "2.4.17",
-          "verified": "2.4.18",
-          "maximum": "2.4.18"
+          "verified": "2.4.18"
+        }
+      },
+      {
+        "id": "foundryvtt-simple-calendar-reborn",
+        "type": "module",
+        "compatibility": {
+          "minimum": "2.5.4",
+          "verified": "2.5.4"
         }
       },
       {
@@ -39,8 +46,7 @@
         "type": "module",
         "compatibility": {
           "minimum": "12.01",
-          "verified": "12.02",
-          "maximum": "12.02"
+          "verified": "13.06"
         }
       },
       {
@@ -48,7 +54,7 @@
         "type": "module",
         "compatibility": {
           "minimum": "1.2.0",
-          "verified": "1.2.1"
+          "verified": "1.2.2"
         }
       }
     ]
@@ -63,5 +69,5 @@
   "readme": "README.md",
   "url": "https://github.com/LtAtasEDO/CitiNET-Terminal",
   "manifest": "https://github.com/LtAtasEDO/CitiNET-Terminal/releases/latest/download/module.json",
-  "download": "https://github.com/LtAtasEDO/CitiNET-Terminal/releases/download/1.1.0-beta.6/module.zip"
+  "download": "https://github.com/LtAtasEDO/CitiNET-Terminal/releases/download/1.1.0/module.zip"
 }
