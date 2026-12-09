@@ -1,22 +1,31 @@
 # CitiNET Terminal for use with Cyberpunk RED
 
-A fictional network, email, file, and vehicle-shop terminal system for **Foundry VTT v12** and the **Cyberpunk RED Core** system.
+A fictional network, email, file, and vehicle-shop terminal system for **Foundry VTT v12-13** and the **Cyberpunk RED Core** system.
 
 CitiNET Terminal for use with Cyberpunk RED lets a GM build fixed computers or portable laptops, author player-facing content, bind terminals to Scene Tiles, protect emails and files with Hexcode Breach Lite, preview native CPR NET Architectures, export data to Memory Chips, and run Autofixer vehicle listings without sending players outside Foundry.
 
-> **Beta release v1.1.0-beta.6.** This test beta keeps the dependency-free GM-to-player terminal push, lightweight security-system Files, and read-only CPR NET Architecture previews. Beta.6 makes a player's assigned Character the authoritative terminal operator, refreshes open CitiNET windows when that assignment or the fallback controlled Token changes, and closes the stale-role access path found during live switching tests. Existing v0.7.x, v0.8.0 beta, v1.0.0, v1.0.1, and earlier v1.1.0 betas require no migration.
+> **Stable 1.1.0** Release updated for Foundry VTT v13 (verified 13.351) and Cyberpunk RED Core 0.93.0 compatibility while preserving Foundry v12 support. Existing v0.7.x, v0.8.0 beta, v1.0.0, v1.0.1, and earlier v1.1.0 betas require no migration.
 
-## Requirements
+## Compatibility
 
-- Foundry Virtual Tabletop **v12.343**
-- Cyberpunk RED Core **v0.92.1+** (verified through **v0.92.4**)
-- **Recommended:** Simple Calendar **v2.4.17–v2.4.18** for the in-world terminal clock (verified with **v2.4.18**)
-- **Recommended:** Monk's Active Tile Triggers **v12.01–v12.02** for click-to-open terminal Tiles (verified with **v12.02**)
-- **Optional:** [Hexcode Breach Lite](https://github.com/LtAtasEDO/Hexcode-Breach-Lite) **v1.2.0+** for encrypted emails and files
+Foundry VTT **12-13** (verified **13.351**); Cyberpunk RED **0.92.1-0.93.0** (verified **0.93.0**).
+
+| Recommended module | Minimum | Verified | Maximum |
+| --- | --- | --- | --- |
+| [Hexcode Breach Lite](https://github.com/LtAtasEDO/Hexcode-Breach-Lite) | 1.2.0 | 1.2.2 | N/A |
+| Simple Calendar | 2.4.17 | 2.4.18 | 2.4.18 |
+| Simple Calendar Reborn | 2.5.4 | 2.5.4 | N/A |
+| Monk's Active Tile Triggers | 12.01 | 13.06 | 13.06 |
+
+These integrations remain optional. Hexcode Breach Lite retains its separately documented open minimum and verified for encrypted emails and files for use with CitiNET Terminal. The Manager reports detected versions as Ready, Inactive, Missing, Update Recommended, or Unsupported.
 
 No compendium packs, hosted services, or external web access are required.
 
-The audited integration bounds are deliberate for Foundry v12: Simple Calendar has a maximum of v2.4.18, and Monk's has a maximum of v12.02 because its v13.01 line targets Foundry v13. Hexcode Breach Lite retains its separately documented open maximum. The Manager reports detected versions as Ready, Inactive, Missing, Update Recommended, or Unsupported.
+## Simple Calendar Reborn and Simple Calendar Best Practices
+
+It is reccomended if using Foundry v12 then use Simple Calendar 2.4.17 - 2.4.18. If using Foundry v13, disable Simple Calendar and enable Simple Calendar Reborn 2.5.4. If both Simple Calendar 2.4.18 and Simple Calendar Reborn 2.5.4 are active at the same time. The legacy 2.4.18 module may/will (depending on module setup) throwing all of the `e.find is not a function (getSceneControlButtons)` and `cannot read properties of undefined (reading 'find') (createJournalDirectory)` crashes—and because both write to `window.SimpleCalendar`, leaving the old one enabled can overwrite Reborn's API.
+
+If both modules are required to be activated. Verify upon loading by pressing F12 Console and confirm there are no `[Detected 1 package: foundrvtt-simple-calendar(2.4.18)]` errors and that Simple Calendar Reborn's main window opens normally. 
 
 ## Quick Start
 
@@ -324,6 +333,14 @@ await game.citinetTerminal.loadDB();
 
 Deleting and reinstalling the module folder does not erase world data. Back up the Foundry world before any major upgrade as normal.
 
+## Credits and Asset Notice
+
+Created by **Lt Atlas** for Cyberpunk RED on Foundry VTT, with development assistance from AI.
+
+The bundled terminal icon uses the human-authored Lucide **Square Terminal** geometry under the ISC License with CitiNET presentation styling. Full attribution and the license text are included in `THIRD_PARTY_NOTICES.md`.
+
+This project is unofficial fan tooling and is not affiliated with R. Talsorian Games, Foundry Gaming LLC, or CD PROJEKT RED.
+
 ## Legal / Homebrew Content Policy
 
 This is unofficial homebrew content for use with Cyberpunk RED.
@@ -335,11 +352,3 @@ CitiNET Terminal for use with Cyberpunk RED is unofficial content provided under
 
 Cyberpunk RED and related properties are the property of
 R. Talsorian Games and their respective licensees.
-
-## Credits and Asset Notice
-
-Created by **Lt Atlas** for Cyberpunk RED on Foundry VTT, with development assistance from AI.
-
-The bundled terminal icon uses the human-authored Lucide **Square Terminal** geometry under the ISC License with CitiNET presentation styling. Full attribution and the license text are included in `THIRD_PARTY_NOTICES.md`.
-
-This project is unofficial fan tooling and is not affiliated with R. Talsorian Games, Foundry Gaming LLC, or CD PROJEKT RED.
