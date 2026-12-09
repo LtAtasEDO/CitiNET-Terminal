@@ -624,3 +624,100 @@
   .citinet-random-buttons { justify-content: flex-start; }
   .citinet-rich-editor .citinet-dialog-section-head { align-items: stretch; flex-direction: column; }
 }
+
+
+/* v1.1.0 — Foundry v13 DialogV2 flex scroll layout & checkbox rendering */
+.citinet-dialog-host {
+  max-height: min(900px, calc(100vh - 24px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.citinet-dialog-host .window-header {
+  flex: 0 0 auto !important;
+}
+
+.citinet-dialog-host .window-content {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.citinet-dialog-host .dialog-form {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.citinet-dialog-host .dialog-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  background: var(--citinet-black) !important;
+}
+
+.citinet-dialog-host .dialog-buttons,
+.citinet-dialog-host .form-footer {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  padding: 8px 12px 12px !important;
+  margin: 0 !important;
+  background: var(--citinet-black) !important;
+  border-top: 1px solid var(--citinet-line) !important;
+}
+
+.citinet-dialog-host .form-footer button {
+  min-height: 30px !important;
+  padding: 5px 10px !important;
+  border: 1px solid var(--citinet-line) !important;
+  border-radius: 2px !important;
+  color: var(--citinet-yellow) !important;
+  background: #11191d !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+}
+
+.citinet-dialog-host .form-footer button:hover {
+  border-color: var(--citinet-cyan) !important;
+  color: var(--citinet-cyan) !important;
+  background: #071a1e !important;
+}
+
+.citinet-check-row input[type="checkbox"],
+.citinet-trace-editor input[type="checkbox"],
+.citinet-dialog .citinet-inline-check input[type="checkbox"] {
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  flex: 0 0 18px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  appearance: auto !important;
+  -webkit-appearance: auto !important;
+  accent-color: var(--citinet-cyan);
+}
+
+.citinet-check-row input[type="checkbox"]::before,
+.citinet-check-row input[type="checkbox"]::after,
+.citinet-trace-editor input[type="checkbox"]::before,
+.citinet-trace-editor input[type="checkbox"]::after,
+.citinet-dialog .citinet-inline-check input[type="checkbox"]::before,
+.citinet-dialog .citinet-inline-check input[type="checkbox"]::after {
+  display: none !important;
+  content: none !important;
+}
