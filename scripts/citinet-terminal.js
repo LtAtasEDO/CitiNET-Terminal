@@ -1,5 +1,5 @@
 const CT_ID = "citinet-terminal";
-const CT_VERSION = "1.1.0-beta.6";
+const CT_VERSION = "1.1.0";
 const CT_DB_KEY = "db";
 const CT_DB_VERSION = 7;
 const CT_SOCKET = `module.${CT_ID}`;
@@ -9,14 +9,18 @@ const CT_READ_FLAG = "readContent";
 const CT_TRACE_FLAG = "traceStates";
 const CT_HBL_ID = "hexcode-breach-lite";
 const CT_HBL_MIN_VERSION = "1.2.0";
+const CT_HBL_VERIFIED_VERSION = "1.2.2";
+const CT_SC_REBORN_ID = "foundryvtt-simple-calendar-reborn";
+const CT_SC_REBORN_MIN_VERSION = "2.5.4";
+const CT_SC_REBORN_VERIFIED_VERSION = "2.5.4";
 const CT_SC_ID = "foundryvtt-simple-calendar";
 const CT_SC_MIN_VERSION = "2.4.17";
 const CT_SC_VERIFIED_VERSION = "2.4.18";
 const CT_SC_MAX_VERSION = "2.4.18";
 const CT_MATT_ID = "monks-active-tiles";
 const CT_MATT_MIN_VERSION = "12.01";
-const CT_MATT_VERIFIED_VERSION = "12.02";
-const CT_MATT_MAX_VERSION = "12.02";
+const CT_MATT_VERIFIED_VERSION = "13.06";
+const CT_MATT_MAX_VERSION = null;
 
 let ctCalendarHookBound = false;
 const ctSeenTerminalPushes = new Set();
@@ -64,9 +68,31 @@ function ctHexcodeModule() {
 }
 
 function ctSimpleCalendar() {
-  const module = game.modules?.get(CT_SC_ID);
-  if (module && (!module.active || !ctVersionWithinRange(module.version, CT_SC_MIN_VERSION, CT_SC_MAX_VERSION))) return null;
+  const reborn = game.modules?.get(CT_SC_REBORN_ID);
+  if (reborn?.active && ctVersionAtLeast(reborn.version, CT_SC_REBORN_MIN_VERSION)) {
+    return globalThis.SimpleCalendar?.api ? globalThis.SimpleCalendar : null;
+  }
+  const legacy = game.modules?.get(CT_SC_ID);
+  if (legacy?.active && ctVersionWithinRange(legacy.version, CT_SC_MIN_VERSION, CT_SC_MAX_VERSION)) {
+    return globalThis.SimpleCalendar?.api ? globalThis.SimpleCalendar : null;
+  }
+  if (reborn || legacy) return null;
   return globalThis.SimpleCalendar?.api ? globalThis.SimpleCalendar : null;
+}
+
+function ctSimpleCalendarStatus() {
+  const reborn = game.modules?.get(CT_SC_REBORN_ID);
+  if (reborn) {
+    return ctRecommendedModuleStatus(CT_SC_REBORN_ID, CT_SC_REBORN_MIN_VERSION, CT_SC_REBORN_VERIFIED_VERSION, null, "Simple Calendar Reborn");
+  }
+  const legacy = game.modules?.get(CT_SC_ID);
+  if (legacy) {
+    return ctRecommendedModuleStatus(CT_SC_ID, CT_SC_MIN_VERSION, CT_SC_VERIFIED_VERSION, CT_SC_MAX_VERSION, "Simple Calendar");
+  }
+  const isV13Plus = Number(game.release?.generation ?? 12) >= 13;
+  return isV13Plus
+    ? ctRecommendedModuleStatus(CT_SC_REBORN_ID, CT_SC_REBORN_MIN_VERSION, CT_SC_REBORN_VERIFIED_VERSION, null, "Simple Calendar Reborn")
+    : ctRecommendedModuleStatus(CT_SC_ID, CT_SC_MIN_VERSION, CT_SC_VERIFIED_VERSION, CT_SC_MAX_VERSION, "Simple Calendar");
 }
 
 function ctRecommendedModuleStatus(id, minimum, verified, maximum, label) {
@@ -708,9 +734,29 @@ function ctFormRoot(html) {
   return root?.tagName === "FORM" ? root : root?.querySelector?.("form") || null;
 }
 
+function ctTextEditorImpl() {
+  return foundry?.applications?.ux?.TextEditor?.implementation ?? globalThis.TextEditor ?? null;
+}
+
+function ctFilePickerClass() {
+  const namespaced = foundry?.applications?.apps?.FilePicker?.implementation
+    ?? foundry?.applications?.apps?.FilePicker;
+  if (namespaced) return namespaced;
+  try { if (typeof FilePicker !== "undefined") return FilePicker; } catch (_err) {}
+  return globalThis.FilePicker ?? null;
+}
+
+function ctImagePopoutClass() {
+  const namespaced = foundry?.applications?.apps?.ImagePopout?.implementation
+    ?? foundry?.applications?.apps?.ImagePopout;
+  if (namespaced) return namespaced;
+  try { if (typeof ImagePopout !== "undefined") return ImagePopout; } catch (_err) {}
+  return globalThis.ImagePopout ?? null;
+}
+
 function ctDragData(event) {
   try {
-    const data = TextEditor.getDragEventData(event);
+    const data = ctTextEditorImpl()?.getDragEventData?.(event);
     if (data) return data;
   } catch (_error) { /* try plain text below */ }
   try { return JSON.parse(event.dataTransfer?.getData("text/plain") || "null"); }
@@ -776,18 +822,107 @@ async function ctHexcodePuzzleOptions() {
 }
 
 function ctDialogClass(app, html, extraClass = "") {
-  const element = html?.[0]?.closest?.(".app") || app?.element?.[0];
+  const raw = html?.[0] || html;
+  const element = raw?.closest?.(".app, .application") || app?.element?.[0] || app?.element || raw;
   element?.classList?.add("citinet-dialog-host");
   if (extraClass) element?.classList?.add(extraClass);
 }
 
+function ctOpenDialog({
+  title,
+  content,
+  buttons = {},
+  defaultAction = null,
+  width = 500,
+  height = "auto",
+  resizable = true,
+  extraClass = "",
+  onRender = null,
+  onClose = null
+} = {}) {
+  const DialogV2 = foundry?.applications?.api?.DialogV2;
+
+  const guardButtons = (root) => {
+    for (const btn of root.querySelectorAll("button:not([type])")) btn.type = "button";
+  };
+
+  if (DialogV2) {
+    const v2Buttons = Object.entries(buttons).map(([action, spec]) => ({
+      action,
+      label: spec.label ?? action,
+      icon: spec.icon,
+      default: action === defaultAction,
+      callback: typeof spec.callback === "function"
+        ? async (_event, _button, dialog) => spec.callback([dialog.element])
+        : undefined
+    }));
+    const position = {
+      width: Math.min(Number(width) || 500, Math.max(420, window.innerWidth - 28)),
+      height: height === "auto" ? "auto" : Math.min(Number(height) || 700, Math.max(420, window.innerHeight - 28))
+    };
+    const classes = ["citinet-dialog-host"];
+    if (extraClass) classes.push(extraClass);
+    const dlg = new DialogV2({
+      window: { title: title ?? "CitiNet Terminal", resizable },
+      content: content ?? "",
+      buttons: v2Buttons,
+      position,
+      classes
+    });
+    dlg.addEventListener("render", () => {
+      const el = dlg.element;
+      if (!el) return;
+      ctDialogClass(dlg, [el], extraClass);
+      const area = el.querySelector(".dialog-content") ?? el;
+      guardButtons(area);
+      if (!area.dataset.citinetGuarded) {
+        area.dataset.citinetGuarded = "1";
+        area.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && event.target?.tagName === "INPUT") event.preventDefault();
+        });
+        const observer = new MutationObserver(() => guardButtons(area));
+        observer.observe(area, { childList: true, subtree: true });
+        el._citinetBtnObserver?.disconnect?.();
+        el._citinetBtnObserver = observer;
+      }
+      onRender?.([el], dlg);
+      requestAnimationFrame(() => {
+        if (!dlg.element) return;
+        const rect = dlg.element.getBoundingClientRect();
+        if (rect.top < 12) dlg.element.style.top = "12px";
+      });
+    });
+    dlg.addEventListener("close", () => {
+      try { dlg.element?._citinetBtnObserver?.disconnect?.(); } catch {}
+      onClose?.();
+    });
+    dlg.render({ force: true });
+    return dlg;
+  }
+
+  const dlg = new Dialog({
+    title,
+    content,
+    buttons,
+    default: defaultAction,
+    render: (html) => {
+      ctDialogClass(dlg, html, extraClass);
+      onRender?.(html, dlg);
+    },
+    close: () => onClose?.()
+  }, { width, height, resizable });
+  dlg.render(true);
+  return dlg;
+}
+
 function ctRichTextEditorClass() {
-  // Foundry v12 exposes several legacy client classes through the global
-  // lexical environment without also attaching them to window/globalThis.
-  if (typeof ProseMirrorEditor !== "undefined") return ProseMirrorEditor;
-  return globalThis.foundry?.applications?.ux?.ProseMirrorEditor
-    || globalThis.foundry?.applications?.elements?.ProseMirrorEditor
-    || null;
+  const namespaced = globalThis.foundry?.applications?.ux?.ProseMirrorEditor
+    || globalThis.foundry?.applications?.elements?.ProseMirrorEditor;
+  if (namespaced) return namespaced;
+  try {
+    if (typeof ProseMirrorEditor !== "undefined") return ProseMirrorEditor;
+  } catch (_err) {}
+  return null;
 }
 
 function ctSyncRichTextValue(form) {
@@ -926,23 +1061,32 @@ function ctPromptName(title, fallback) {
   return new Promise(resolve => {
     let settled = false;
     const finish = value => { if (!settled) { settled = true; resolve(value); } };
-    const dialog = new Dialog({
+    ctOpenDialog({
       title,
       content: `<form class="citinet-dialog"><label>Name<input type="text" name="name" value="${ctEsc(fallback)}" autofocus></label></form>`,
       buttons: {
         create: { label: "Create", icon: '<i class="fas fa-plus"></i>', callback: html => finish(String(new FormData(ctFormRoot(html)).get("name") || fallback).trim()) },
         cancel: { label: "Cancel", callback: () => finish(null) }
       },
-      default: "create",
-      render: html => ctDialogClass(dialog, html),
-      close: () => finish(null)
-    }, { width: 420 });
-    dialog.render(true);
+      defaultAction: "create",
+      width: 420,
+      onClose: () => finish(null)
+    });
   });
 }
 
-async function ctConfirm(title, content, yes = "Confirm") {
-  return Dialog.confirm({ title, content, yes: () => true, no: () => false, defaultYes: false }, { classes: ["citinet-dialog-host"] });
+async function ctConfirm(title, content, _yes = "Confirm") {
+  const DialogV2 = foundry?.applications?.api?.DialogV2;
+  if (DialogV2?.confirm) {
+    return Boolean(await DialogV2.confirm({
+      window: { title },
+      content,
+      yes: { default: false },
+      rejectClose: false,
+      classes: ["citinet-dialog-host"]
+    }));
+  }
+  return Boolean(await Dialog.confirm({ title, content, yes: () => true, no: () => false, defaultYes: false }, { classes: ["citinet-dialog-host"] }));
 }
 
 async function ctContentEditor(kind, source, puzzleOptions = []) {
@@ -1071,7 +1215,7 @@ async function ctContentEditor(kind, source, puzzleOptions = []) {
     const viewportWidth = Math.max(520, Number(globalThis.innerWidth || 1200));
     const dialogHeight = Math.max(460, Math.min(820, viewportHeight - 90));
     const dialogWidth = Math.max(500, Math.min(760, viewportWidth - 70));
-    const dialog = new Dialog({
+    ctOpenDialog({
       title,
       content,
       buttons: {
@@ -1114,9 +1258,12 @@ async function ctContentEditor(kind, source, puzzleOptions = []) {
         },
         cancel: { label: "Cancel", callback: () => finish(null) }
       },
-      default: "save",
-      render: html => {
-        ctDialogClass(dialog, html, "citinet-content-editor-host");
+      defaultAction: "save",
+      width: dialogWidth,
+      height: dialogHeight,
+      resizable: true,
+      extraClass: "citinet-content-editor-host",
+      onRender: html => {
         const root = html?.[0];
         const form = ctFormRoot(html);
         ctActivateRichTextEditor(form).then(controller => {
@@ -1135,11 +1282,13 @@ async function ctContentEditor(kind, source, puzzleOptions = []) {
         root?.querySelector?.("[data-pick-image]")?.addEventListener("click", event => {
           event.preventDefault();
           const input = root.querySelector("[name='image']");
-          new FilePicker({ type: "image", current: input?.value || "", callback: path => { if (input) input.value = path; } }).render(true);
+          const Picker = ctFilePickerClass();
+          if (Picker) new Picker({ type: "image", current: input?.value || "", callback: path => { if (input) input.value = path; } }).render(true);
         });
         root?.querySelector?.("[data-add-gallery-image]")?.addEventListener("click", event => {
           event.preventDefault();
-          new FilePicker({ type: "image", callback: path => {
+          const Picker = ctFilePickerClass();
+          if (Picker) new Picker({ type: "image", callback: path => {
             if (!galleryInput) return;
             galleryInput.value = [...ctLines(galleryInput.value), path].join("\n");
             refreshGallery();
@@ -1152,7 +1301,8 @@ async function ctContentEditor(kind, source, puzzleOptions = []) {
         });
         galleryPreview?.addEventListener("click", event => {
           const src = event.target?.dataset?.previewImage;
-          if (src) new ImagePopout(src, { title: "Gallery Preview" }).render(true);
+          const Popout = ctImagePopoutClass();
+          if (src && Popout) new Popout(src, { title: "Gallery Preview" }).render(true);
         });
         const shardRequires = form?.querySelector?.("[data-shard-requires]");
         const shardFields = form?.querySelector?.("[data-shard-fields]");
@@ -1246,12 +1396,11 @@ async function ctContentEditor(kind, source, puzzleOptions = []) {
           ui.notifications.info("The shared reveal is staged for clearing. Press Save; the next live open will roll it again.");
         });
       },
-      close: () => {
+      onClose: () => {
         richEditorController?.destroy?.();
         finish(null);
       }
-    }, { width: dialogWidth, height: dialogHeight, resizable: true });
-    dialog.render(true);
+    });
   });
 }
 
@@ -1287,8 +1436,8 @@ class CitiNetManagerApp extends Application {
     const netpages = db.netpageOrder.map(id => db.netpages[id]).filter(Boolean);
     const integrations = [
       ctRecommendedModuleStatus(CT_MATT_ID, CT_MATT_MIN_VERSION, CT_MATT_VERIFIED_VERSION, CT_MATT_MAX_VERSION, "Monk's Active Tile Triggers"),
-      ctRecommendedModuleStatus(CT_SC_ID, CT_SC_MIN_VERSION, CT_SC_VERIFIED_VERSION, CT_SC_MAX_VERSION, "Simple Calendar"),
-      ctRecommendedModuleStatus(CT_HBL_ID, CT_HBL_MIN_VERSION, CT_HBL_MIN_VERSION, null, "Hexcode Breach Lite")
+      ctSimpleCalendarStatus(),
+      ctRecommendedModuleStatus(CT_HBL_ID, CT_HBL_MIN_VERSION, CT_HBL_VERIFIED_VERSION, null, "Hexcode Breach Lite")
     ];
     return {
       terminals,
@@ -1477,7 +1626,8 @@ class CitiNetTerminalEditorApp extends FormApplication {
       event.preventDefault();
       const name = event.currentTarget.dataset.pickerTarget;
       const input = ctFormRoot(html)?.querySelector(`[name='${name}']`);
-      new FilePicker({ type: "image", current: input?.value || "", callback: path => { if (input) input.value = path; } }).render(true);
+      const Picker = ctFilePickerClass();
+      if (Picker) new Picker({ type: "image", current: input?.value || "", callback: path => { if (input) input.value = path; } }).render(true);
     });
     const drop = html?.[0]?.querySelector?.(".citinet-vehicle-drop");
     drop?.addEventListener("dragover", event => { event.preventDefault(); drop.classList.add("is-drag"); });
@@ -1552,7 +1702,7 @@ class CitiNetTerminalEditorApp extends FormApplication {
     event.preventDefault();
     event.currentTarget.classList.remove("is-drag");
     let data = null;
-    try { data = TextEditor.getDragEventData(event); } catch (_error) { /* continue */ }
+    try { data = ctTextEditorImpl()?.getDragEventData?.(event) ?? null; } catch (_error) { /* continue */ }
     if (!data) {
       try { data = JSON.parse(event.dataTransfer?.getData("text/plain") || "null"); } catch (_error) { data = null; }
     }
@@ -1897,7 +2047,10 @@ async function ctResolveVehicle(entry) {
 async function ctEnrich(content) {
   let enriched = String(content || "");
   try {
-    enriched = await TextEditor.enrichHTML(enriched, { async: true, secrets: game.user.isGM, links: false });
+    const impl = ctTextEditorImpl();
+    if (impl?.enrichHTML) {
+      enriched = await impl.enrichHTML(enriched, { secrets: game.user.isGM, links: false });
+    }
   } catch (_error) { /* keep the original body */ }
   return ctSecureTerminalHtml(enriched);
 }
@@ -1976,8 +2129,33 @@ async function ctCreateNetArchitecturePreview(attachment) {
   const preview = new ItemClass(previewData, { parent: null });
   const sheet = preview?.sheet;
   if (!sheet) throw new Error("The Cyberpunk RED NET Architecture sheet is unavailable.");
-  sheet.options.editable = false;
-  sheet.render(true, { editable: false });
+  if (sheet.options && Object.isExtensible(sheet.options)) {
+    sheet.options.editable = false;
+  }
+  try {
+    Object.defineProperty(sheet, "isEditable", { get: () => false, configurable: true });
+  } catch (_err) { /* ignore if non-configurable */ }
+  if (Object.isExtensible(sheet)) {
+    sheet._updateObject = async () => {};
+    sheet.submit = async () => sheet;
+  }
+  const lockInputs = (root) => {
+    const el = root?.[0] ?? root;
+    if (!el?.querySelectorAll) return;
+    for (const field of el.querySelectorAll("input, select, textarea")) {
+      field.disabled = true;
+      field.readOnly = true;
+    }
+  };
+  const AppV2 = foundry?.applications?.api?.ApplicationV2;
+  if (AppV2 && sheet instanceof AppV2) {
+    sheet.addEventListener?.("render", () => lockInputs(sheet.element));
+    await sheet.render({ force: true, editable: false });
+    lockInputs(sheet.element);
+  } else {
+    sheet.render(true, { editable: false });
+    requestAnimationFrame(() => lockInputs(sheet.element));
+  }
   return sheet;
 }
 
@@ -2336,7 +2514,8 @@ class CitiNetPlayerApp extends Application {
     html.on("click", "[data-action]", event => this._onAction(event));
     html.on("click", "[data-image-src]", event => {
       const src = event.currentTarget.dataset.imageSrc;
-      if (src) new ImagePopout(src, { title: event.currentTarget.alt || this.terminal.name }).render(true);
+      const Popout = ctImagePopoutClass();
+      if (src && Popout) new Popout(src, { title: event.currentTarget.alt || this.terminal.name }).render(true);
     });
   }
 
@@ -2502,7 +2681,12 @@ class CitiNetPlayerApp extends Application {
       }
       const itemData = ctClone(vehicle.raw);
       delete itemData._id;
-      await actor.createEmbeddedDocuments("Item", [itemData]);
+      delete itemData.flags?.["cyberpunk-red-core"]?.cprInstallTree;
+      delete itemData.flags?.cprInstallTree;
+      await actor.createEmbeddedDocuments("Item", [itemData], {
+        createInstalled: false,
+        CPRsplitStack: true
+      });
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor }),
         content: `<div class="citinet-chat-card"><b>${ctEsc(terminal.name)}</b>: <b>${ctEsc(actor.name)}</b> purchased <i>${ctEsc(vehicle.name)}</i> for <b>${cost.toLocaleString()} eb</b>.<br><b>El Capitán</b> from Autofixer will be in touch to arrange delivery of your preem new ride, choom!</div>`
@@ -2677,7 +2861,7 @@ async function ctPromptTerminalPush(terminalId = null) {
   return new Promise(resolve => {
     let settled = false;
     const finish = value => { if (!settled) { settled = true; resolve(value); } };
-    const dialog = new Dialog({
+    ctOpenDialog({
       title: fixedTerminal ? `Push ${fixedTerminal.name}` : "Push CitiNet Terminal",
       content: `<form class="citinet-dialog citinet-push-dialog">
         ${terminalField}
@@ -2696,9 +2880,10 @@ async function ctPromptTerminalPush(terminalId = null) {
         },
         cancel: { label: "Cancel", callback: () => finish(null) }
       },
-      default: "push",
-      render: html => {
-        ctDialogClass(dialog, html, "citinet-push-dialog-host");
+      defaultAction: "push",
+      width: 590,
+      extraClass: "citinet-push-dialog-host",
+      onRender: html => {
         const form = ctFormRoot(html);
         const select = form?.querySelector?.("[name='userId']");
         const context = form?.querySelector?.("[data-push-context]");
@@ -2707,9 +2892,8 @@ async function ctPromptTerminalPush(terminalId = null) {
           if (context) context.innerHTML = ctPushTargetDetails(target);
         });
       },
-      close: () => finish(null)
-    }, { width: 590 });
-    dialog.render(true);
+      onClose: () => finish(null)
+    });
   });
 }
 
@@ -2757,9 +2941,9 @@ async function ctHandleTerminalPush(message) {
 async function ctResolveTileDocument(value) {
   if (!value) return null;
   if (value.documentName === "Tile") return value;
-  if (value.document?.documentName === "Tile") return value.document;
   if (value.object?.documentName === "Tile") return value.object;
   if (value.object?.document?.documentName === "Tile") return value.object.document;
+  if (value.document?.documentName === "Tile") return value.document;
   const uuid = typeof value === "string" ? value : value.uuid;
   if (uuid) {
     const doc = await ctFromUuid(uuid);
@@ -2799,7 +2983,7 @@ async function ctFindTriggerTile(context) {
     }
     if (typeof candidate !== "object" || depth >= 8) continue;
 
-    const queuedKeys = new Set();
+    const queuedKeys = new Set(["mesh", "_mesh", "texture", "parent", "layer"]);
     const enqueue = (key, prioritize = false) => {
       if (queuedKeys.has(key)) return;
       let nested;
@@ -2880,8 +3064,8 @@ async function ctCreateHelperMacro() {
   const matt = game.modules?.get(CT_MATT_ID);
   if (matt && !ctVersionAtLeast(matt.version, CT_MATT_MIN_VERSION)) {
     ui.notifications.warn(`Monk's Active Tile Triggers v${matt.version || "unknown"} is below CitiNET's supported v${CT_MATT_MIN_VERSION} minimum. Update Monk's before relying on Tile triggers.`);
-  } else if (matt && !ctVersionAtLeast(CT_MATT_MAX_VERSION, matt.version)) {
-    ui.notifications.warn(`Monk's Active Tile Triggers v${matt.version || "unknown"} is above CitiNET's Foundry v12 maximum of v${CT_MATT_MAX_VERSION}. Use CitiNET's native player push or install a Foundry v12-compatible Monk's release.`);
+  } else if (matt && CT_MATT_MAX_VERSION && !ctVersionAtLeast(CT_MATT_MAX_VERSION, matt.version)) {
+    ui.notifications.warn(`Monk's Active Tile Triggers v${matt.version || "unknown"} is above CitiNET's supported maximum of v${CT_MATT_MAX_VERSION}.`);
   }
   ui.notifications.info(`${macro?.name || name} is ready.`);
   macro?.sheet?.render(true);
@@ -3017,18 +3201,33 @@ Hooks.once("ready", () => {
 
 Hooks.on("getSceneControlButtons", controls => {
   if (!game.user.isGM) return;
-  const tokenControls = controls.find(control => control.name === "token");
+  if (Array.isArray(controls)) {
+    const tokenControls = controls.find(control => control.name === "token");
+    if (!tokenControls) return;
+    tokenControls.tools ||= [];
+    if (tokenControls.tools.some(tool => tool.name === "citinet-terminal-manager")) return;
+    tokenControls.tools.push({
+      name: "citinet-terminal-manager",
+      title: "CitiNet Terminal Manager",
+      icon: "fas fa-terminal",
+      button: true,
+      visible: true,
+      onClick: ctOpenManager
+    });
+    return;
+  }
+  const tokenControls = controls.tokens ?? controls.token;
   if (!tokenControls) return;
-  tokenControls.tools ||= [];
-  if (tokenControls.tools.some(tool => tool.name === "citinet-terminal-manager")) return;
-  tokenControls.tools.push({
+  tokenControls.tools ||= {};
+  if (tokenControls.tools["citinet-terminal-manager"]) return;
+  tokenControls.tools["citinet-terminal-manager"] = {
     name: "citinet-terminal-manager",
     title: "CitiNet Terminal Manager",
     icon: "fas fa-terminal",
     button: true,
     visible: true,
-    onClick: ctOpenManager
-  });
+    onChange: ctOpenManager
+  };
 });
 
 Hooks.on("controlToken", () => {
