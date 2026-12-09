@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 — 2026-12-09
+
+Promoted the v1.1.0-beta.1–beta.6 line to stable release with full Foundry VTT v13 (verified 13.351) and Cyberpunk RED Core 0.93.0 support while preserving Foundry v12 compatibility.
+
+- Added Foundry VTT v13 (verified 13.351) and Cyberpunk RED Core 0.93.0 compatibility while preserving Foundry v12 support.
+- Added **Simple Calendar Reborn** (`foundryvtt-simple-calendar-reborn` v2.5.4) detection alongside legacy Simple Calendar (`2.4.17–2.4.18`) so the in-world terminal clock and timestamps stay online on Foundry v13.
+- Updated `getSceneControlButtons` to support Foundry v13's object-based scene controls (`tokens` / `onChange`) alongside v12's array format.
+- Updated **Monk's Active Tile Triggers** integration status and helper warnings to support v13 (`verified: 13.06`, no restrictive `12.02` maximum cap), and verified **Hexcode Breach Lite** `1.2.2` compatibility.
+- Migrated `ctPromptName`, `ctConfirm`, `ctContentEditor`, and `ctPromptTerminalPush` to `DialogV2` (with v12 fallback), added in-body button/Enter guards, pinned footers with scrollable `.dialog-content` panes, viewport top clamping, and fixed v13 checkbox rendering.
+- Updated `FilePicker`, `TextEditor` (`enrichHTML` / `getDragEventData`), `ImagePopout`, and `ProseMirrorEditor` lookups to prefer Foundry v13's `foundry.applications.*` namespaces with v12 fallbacks.
+- Hardened CPR 0.93.0 Autofixer Vehicle Item delivery in `purchaseVehicle` by stripping stale `cprInstallTree` flags and passing `{ createInstalled: false, CPRsplitStack: true }`.
+- Preserved all v1.1.0 beta features: native GM-to-player terminal push, authoritative assigned-Character operator resolution with live switching refresh, optional Hexcode-gated Security System and read-only CPR NET Architecture previews, shared persistent RollTable file reveals, Memory Chip-validated Shard exports, and simulated-network external link blocking.
+- Fixed Security System NET Architecture previews on Foundry v13 / CPR 0.93.0 (`ApplicationV2` / `DocumentSheetV2`) by defining a read-only `isEditable` override instead of mutating frozen `sheet.options`, locking preview form inputs, and avoiding `PrimaryCanvasObject#document` traversal warnings during Tile lookup.
+- Added recommended Simple Calendar Reborn/Simple Best Practices to `README.md`
+
 ## 1.1.0-beta.6 — 2026-09-11
 
 - Fixed stale Netrunner authorization surviving a live player Character switch until that player refreshed Foundry. A player's assigned Character is now the authoritative CitiNET operator; a controlled Token is only the fallback when no Character is assigned, while GM Preview retains selected-Token priority.
