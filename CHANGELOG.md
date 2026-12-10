@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-12-09
+- Gated `DialogV2` usage to Foundry VTT v13+ (`game.release.generation >= 13`) so Foundry v12 uses native V1 `Dialog` without hitting v12's early `DialogV2` callback/layout regressions.
+- Replaced Foundry's version-divergent `ImagePopout` calls for gallery and terminal image previews with a bounded, CitiNET-themed read-only preview dialog (`ctOpenImagePreview`) that works cleanly on both Foundry v12 and v13 with zero deprecation warnings.
+
 ## 1.1.0 — 2026-12-09
 
 Promoted the v1.1.0-beta.1–beta.6 line to stable release with full Foundry VTT v13 (verified 13.351) and Cyberpunk RED Core 0.93.0 support while preserving Foundry v12 compatibility.
