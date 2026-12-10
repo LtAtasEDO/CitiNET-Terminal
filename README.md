@@ -4,7 +4,7 @@ A fictional network, email, file, and vehicle-shop terminal system for **Foundry
 
 CitiNET Terminal for use with Cyberpunk RED lets a GM build fixed computers or portable laptops, author player-facing content, bind terminals to Scene Tiles, protect emails and files with Hexcode Breach Lite, preview native CPR NET Architectures, export data to Memory Chips, and run Autofixer vehicle listings without sending players outside Foundry.
 
-> **Stable 1.1.0** Release updated for Foundry VTT v13 (verified 13.351) and Cyberpunk RED Core 0.93.0 compatibility while preserving Foundry v12 support. Existing v0.7.x, v0.8.0 beta, v1.0.0, v1.0.1, and earlier v1.1.0 betas require no migration.
+> **v1.1.1** Release hardened v12 support while using a version divergent image popout for v12 and v13. Preservces v1.1.0 stable releases update for Foundry VTT v13 (verified 13.351) and Cyberpunk RED Core 0.93.0 compatibility while preserving Foundry v12 support. Existing v0.7.x, v0.8.0 beta, v1.0.0, v1.0.1, and earlier v1.1.0 betas, or stable v1.1.0 require no migration.
 
 ## Compatibility
 
@@ -12,7 +12,7 @@ Foundry VTT **12-13** (verified **13.351**); Cyberpunk RED **0.92.1-0.93.0** (ve
 
 | Recommended module | Minimum | Verified | Maximum |
 | --- | --- | --- | --- |
-| [Hexcode Breach Lite](https://github.com/LtAtasEDO/Hexcode-Breach-Lite) | 1.2.0 | 1.2.2 | N/A |
+| [Hexcode Breach Lite](https://github.com/LtAtasEDO/Hexcode-Breach-Lite) | 1.2.0 | 1.2.3 | N/A |
 | Simple Calendar | 2.4.17 | 2.4.18 | 2.4.18 |
 | Simple Calendar Reborn | 2.5.4 | 2.5.4 | N/A |
 | Monk's Active Tile Triggers | 12.01 | 13.06 | 13.06 |
