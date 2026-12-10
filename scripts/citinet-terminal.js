@@ -1,5 +1,5 @@
 const CT_ID = "citinet-terminal";
-const CT_VERSION = "1.1.0";
+const CT_VERSION = "1.1.1";
 const CT_DB_KEY = "db";
 const CT_DB_VERSION = 7;
 const CT_SOCKET = `module.${CT_ID}`;
@@ -9,7 +9,7 @@ const CT_READ_FLAG = "readContent";
 const CT_TRACE_FLAG = "traceStates";
 const CT_HBL_ID = "hexcode-breach-lite";
 const CT_HBL_MIN_VERSION = "1.2.0";
-const CT_HBL_VERIFIED_VERSION = "1.2.2";
+const CT_HBL_VERIFIED_VERSION = "1.2.3";
 const CT_SC_REBORN_ID = "foundryvtt-simple-calendar-reborn";
 const CT_SC_REBORN_MIN_VERSION = "2.5.4";
 const CT_SC_REBORN_VERIFIED_VERSION = "2.5.4";
@@ -746,12 +746,29 @@ function ctFilePickerClass() {
   return globalThis.FilePicker ?? null;
 }
 
-function ctImagePopoutClass() {
-  const namespaced = foundry?.applications?.apps?.ImagePopout?.implementation
-    ?? foundry?.applications?.apps?.ImagePopout;
-  if (namespaced) return namespaced;
-  try { if (typeof ImagePopout !== "undefined") return ImagePopout; } catch (_err) {}
-  return globalThis.ImagePopout ?? null;
+function ctOpenImagePreview(src, title = "Image Preview") {
+  const cleanSrc = String(src || "").trim();
+  if (!cleanSrc) return null;
+  const label = String(title || "Image Preview").trim() || "Image Preview";
+  return ctOpenDialog({
+    title: label,
+    content: `<div class="citinet-image-preview">
+      <div class="citinet-image-preview-frame">
+        <img src="${ctEsc(cleanSrc)}" alt="${ctEsc(label)}">
+      </div>
+      <div class="citinet-image-preview-caption">
+        <strong>${ctEsc(label)}</strong>
+        <span>Read-Only Image Preview</span>
+      </div>
+    </div>`,
+    buttons: {
+      close: { label: "Close" }
+    },
+    defaultAction: "close",
+    width: 640,
+    resizable: true,
+    extraClass: "citinet-image-preview-host"
+  });
 }
 
 function ctDragData(event) {
@@ -840,7 +857,7 @@ function ctOpenDialog({
   onRender = null,
   onClose = null
 } = {}) {
-  const DialogV2 = foundry?.applications?.api?.DialogV2;
+  const DialogV2 = Number(game.release?.generation ?? 12) >= 13 ? foundry?.applications?.api?.DialogV2 : null;
 
   const guardButtons = (root) => {
     for (const btn of root.querySelectorAll("button:not([type])")) btn.type = "button";
@@ -853,7 +870,7 @@ function ctOpenDialog({
       icon: spec.icon,
       default: action === defaultAction,
       callback: typeof spec.callback === "function"
-        ? async (_event, _button, dialog) => spec.callback([dialog.element])
+        ? async (_event, _button, dialog) => spec.callback([dialog?.element ?? dialog])
         : undefined
     }));
     const position = {
@@ -1076,7 +1093,7 @@ function ctPromptName(title, fallback) {
 }
 
 async function ctConfirm(title, content, _yes = "Confirm") {
-  const DialogV2 = foundry?.applications?.api?.DialogV2;
+  const DialogV2 = Number(game.release?.generation ?? 12) >= 13 ? foundry?.applications?.api?.DialogV2 : null;
   if (DialogV2?.confirm) {
     return Boolean(await DialogV2.confirm({
       window: { title },
@@ -1301,8 +1318,7 @@ async function ctContentEditor(kind, source, puzzleOptions = []) {
         });
         galleryPreview?.addEventListener("click", event => {
           const src = event.target?.dataset?.previewImage;
-          const Popout = ctImagePopoutClass();
-          if (src && Popout) new Popout(src, { title: "Gallery Preview" }).render(true);
+          if (src) ctOpenImagePreview(src, "Gallery Preview");
         });
         const shardRequires = form?.querySelector?.("[data-shard-requires]");
         const shardFields = form?.querySelector?.("[data-shard-fields]");
@@ -2514,8 +2530,7 @@ class CitiNetPlayerApp extends Application {
     html.on("click", "[data-action]", event => this._onAction(event));
     html.on("click", "[data-image-src]", event => {
       const src = event.currentTarget.dataset.imageSrc;
-      const Popout = ctImagePopoutClass();
-      if (src && Popout) new Popout(src, { title: event.currentTarget.alt || this.terminal.name }).render(true);
+      if (src) ctOpenImagePreview(src, event.currentTarget.alt || this.terminal.name);
     });
   }
 
